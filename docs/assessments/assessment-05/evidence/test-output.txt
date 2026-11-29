@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.9.6, pytest-8.4.2, pluggy-1.6.0 -- /Users/shikharvish/Documents/Tanaya/Fincore 2/services/analytics/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/shikharvish/Documents/Tanaya/Fincore 2/services/analytics
+configfile: pyproject.toml
+plugins: anyio-4.12.1, cov-7.1.0
+collecting ... collected 6 items
+
+services/analytics/tests/test_calculations.py::test_fee_calculation_main_success_and_boundaries PASSED [ 16%]
+services/analytics/tests/test_calculations.py::test_rounding_rules_half_even_vs_half_up PASSED [ 33%]
+services/analytics/tests/test_calculations.py::test_interest_and_statement_summary PASSED [ 50%]
+services/analytics/tests/test_calculations.py::test_reconciliation_detects_mismatches_and_missing_events PASSED [ 66%]
+services/analytics/tests/test_calculations.py::test_invalid_inputs_and_float_rejection PASSED [ 83%]
+services/analytics/tests/test_calculations.py::test_decimal_vs_float_correctness_benchmark PASSED [100%]
+
+============================== 6 passed in 0.03s ===============================
