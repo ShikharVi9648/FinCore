@@ -14,6 +14,7 @@ import { paymentsRouter } from './modules/payments/payments.routes.js';
 import { statementsRouter } from './modules/statements/statements.routes.js';
 import { transfersRouter } from './modules/transfers/transfers.routes.js';
 import { walletsRouter } from './modules/wallets/wallets.routes.js';
+import { webhooksRouter } from './modules/integrations/webhooks.routes.js';
 
 const metrics = {
   requestsTotal: 0,
@@ -75,6 +76,7 @@ export function createApp() {
   v1.use('/payment-intents', paymentsRouter);
   v1.use('/disputes', disputesRouter);
   v1.use('/statements', statementsRouter);
+  v1.use('/webhooks', webhooksRouter);
 
   app.use('/api/v1', v1);
 

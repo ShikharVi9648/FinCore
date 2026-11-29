@@ -1,0 +1,29 @@
+
+> @fincore/api@0.1.0 test
+> vitest run tests/api/webhooks-and-integrations.test.ts
+
+
+ RUN  v2.1.9 /Users/shikharvish/Documents/Tanaya/Fincore 2/services/api
+
+stdout | tests/api/webhooks-and-integrations.test.ts > Assessment 08: Payment Webhooks, Deduplication, Reconciliation & Sandbox Notifications > processes valid signed webhook, reconciles settlement, and deduplicates replay (main success & duplicate path)
+{"timestamp":"2026-11-29T11:08:43.820Z","level":"info","service":"fincore-api","message":"http_request","requestId":"4a841e29-e7d8-4f55-b0a7-92eb59af98aa","method":"POST","path":"/api/v1/webhooks/sandbox-pay","statusCode":200,"durationMs":3}
+
+stdout | tests/api/webhooks-and-integrations.test.ts > Assessment 08: Payment Webhooks, Deduplication, Reconciliation & Sandbox Notifications > processes valid signed webhook, reconciles settlement, and deduplicates replay (main success & duplicate path)
+{"timestamp":"2026-11-29T11:08:43.825Z","level":"info","service":"fincore-api","message":"http_request","requestId":"105b29bc-fc99-4587-9b31-d3e37439199f","method":"POST","path":"/api/v1/webhooks/sandbox-pay","statusCode":200,"durationMs":1}
+
+stdout | tests/api/webhooks-and-integrations.test.ts > Assessment 08: Payment Webhooks, Deduplication, Reconciliation & Sandbox Notifications > rejects unsigned or forged webhooks with 401
+{"timestamp":"2026-11-29T11:08:43.826Z","level":"info","service":"fincore-api","message":"http_request","requestId":"0cd5e172-63a0-4267-87f9-cd4b42fbf6b6","method":"POST","path":"/api/v1/webhooks/sandbox-pay","statusCode":401,"durationMs":0}
+
+stdout | tests/api/webhooks-and-integrations.test.ts > Assessment 08: Payment Webhooks, Deduplication, Reconciliation & Sandbox Notifications > retries transient sandbox notification failures and fails safely after max attempts
+{"timestamp":"2026-11-29T11:08:43.827Z","level":"warn","service":"fincore-api","message":"sandbox_notification_retry","channel":"EMAIL","attempt":1,"error":"Transient 503 from sandbox"}
+{"timestamp":"2026-11-29T11:08:43.827Z","level":"info","service":"fincore-api","message":"sandbox_notification_dispatched","channel":"EMAIL","recipientMasked":"al***@fincore.sim","messageId":"msg_recovered_2","attempt":2}
+{"timestamp":"2026-11-29T11:08:43.827Z","level":"warn","service":"fincore-api","message":"sandbox_notification_retry","channel":"SMS","attempt":1,"error":"Provider outage"}
+{"timestamp":"2026-11-29T11:08:43.827Z","level":"warn","service":"fincore-api","message":"sandbox_notification_retry","channel":"SMS","attempt":2,"error":"Provider outage"}
+
+ ✓ tests/api/webhooks-and-integrations.test.ts (4 tests) 25ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  16:38:43
+   Duration  490ms (transform 91ms, setup 0ms, collect 256ms, tests 25ms, environment 0ms, prepare 57ms)
+
