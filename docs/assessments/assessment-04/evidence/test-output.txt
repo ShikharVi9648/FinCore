@@ -1,0 +1,15 @@
+
+> @fincore/api@0.1.0 test
+> vitest run tests/unit/auth-and-rbac.test.ts
+
+
+ RUN  v2.1.9 /Users/shikharvish/Documents/Tanaya/Fincore 2/services/api
+
+ ✓ tests/unit/auth-and-rbac.test.ts (6 tests) 811ms
+   ✓ Assessment 04: Financial Identity, MFA, RBAC & Audit Security > requires valid, unconsumed, purpose-matching reauthentication token (failure path) 595ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  16:26:07
+   Duration  1.10s (transform 42ms, setup 0ms, collect 84ms, tests 811ms, environment 0ms, prepare 56ms)
+
