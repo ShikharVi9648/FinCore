@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.9.6, pytest-8.4.2, pluggy-1.6.0 -- /Users/shikharvish/Documents/Tanaya/Fincore 2/services/analytics/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/shikharvish/Documents/Tanaya/Fincore 2/services/analytics
+configfile: pyproject.toml
+plugins: anyio-4.12.1, cov-7.1.0
+collecting ... collected 4 items
+
+services/analytics/tests/test_risk_api.py::test_health_and_internal_auth_boundary PASSED [ 25%]
+services/analytics/tests/test_risk_api.py::test_low_risk_normal_transfer PASSED [ 50%]
+services/analytics/tests/test_risk_api.py::test_high_velocity_and_new_beneficiary_spike PASSED [ 75%]
+services/analytics/tests/test_risk_api.py::test_operations_reporting_and_invalid_input PASSED [100%]
+
+============================== 4 passed in 0.54s ===============================
