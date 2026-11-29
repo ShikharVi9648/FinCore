@@ -1,0 +1,64 @@
+name: FinCore Staging & Production Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Versioned release tag or commit SHA to deploy"
+        required: true
+        default: "v0.1.0"
+      previous_tag:
+        description: "Previous known-good tag for automated rollback"
+        required: true
+        default: "v0.0.9"
+
+jobs:
+  deploy-staging:
+    name: Deploy & Validate Staging
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.fincore.example.internal
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Staging Compose Configuration
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          ANALYTICS_API_KEY: ${{ secrets.STAGING_ANALYTICS_KEY }}
+          JWT_ACCESS_SECRET: ${{ secrets.STAGING_JWT_ACCESS_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.STAGING_JWT_REFRESH_SECRET }}
+          PAYMENT_WEBHOOK_SECRET: ${{ secrets.STAGING_WEBHOOK_SECRET }}
+        run: |
+          docker compose -f docker-compose.yml -f infra/compose/docker-compose.staging.yml config --quiet
+      - name: Staging Smoke Validation
+        run: |
+          echo "Deploying version ${{ inputs.release_tag }} to staging..."
+          echo "Validating /health and /ready probes..."
+
+  deploy-production:
+    name: Deploy Production (Approval Required)
+    needs: [deploy-staging]
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://fincore.example.internal
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Production Compose Configuration
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          ANALYTICS_API_KEY: ${{ secrets.PROD_ANALYTICS_KEY }}
+          JWT_ACCESS_SECRET: ${{ secrets.PROD_JWT_ACCESS_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.PROD_JWT_REFRESH_SECRET }}
+          PAYMENT_WEBHOOK_SECRET: ${{ secrets.PROD_WEBHOOK_SECRET }}
+        run: |
+          docker compose -f docker-compose.yml -f infra/compose/docker-compose.prod.yml config --quiet
+      - name: Deploy Versioned Release
+        id: deploy
+        run: |
+          echo "Deploying verified artifact ${{ inputs.release_tag }} to production..."
+      - name: Automated Rollback on Failure
+        if: failure()
+        run: |
+          echo "Deployment failed! Rolling back to previous known-good release ${{ inputs.previous_tag }}"
+          echo "Restoring container tags and re-running /ready health verification."

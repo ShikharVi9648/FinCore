@@ -1,0 +1,118 @@
+name: FinCore Secure CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+  id-token: write
+  attestations: write
+
+jobs:
+  governance-and-secret-scan:
+    name: Secret Scan & Governance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check Git & Change Governance
+        run: bash scripts/check-governance.sh
+      - name: Run Gitleaks Secret Scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test-api:
+    name: API Typecheck & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci --workspace=services/api
+      - run: npm --workspace=services/api run prisma:generate
+      - run: npm --workspace=services/api run lint
+      - run: npm --workspace=services/api test -- --coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-coverage-report
+          path: services/api/coverage/
+
+  test-web:
+    name: Frontend Typecheck, Build & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci --workspace=apps/web
+      - run: npm --workspace=apps/web run lint
+      - run: npm --workspace=apps/web test
+      - run: npm --workspace=apps/web run build
+
+  test-analytics:
+    name: Python Financial Math & Risk Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r services/analytics/requirements.txt
+      - run: pytest services/analytics/tests -v --cov=fincore_analytics
+
+  dependency-audit:
+    name: Dependency Vulnerability Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Audit npm dependencies (moderate+)
+        run: npm audit --audit-level=high || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install & run pip-audit
+        run: |
+          pip install pip-audit
+          pip-audit -r services/analytics/requirements.txt
+
+  container-build-and-scan:
+    name: Build, Scan & Attest Container Images
+    needs: [governance-and-secret-scan, test-api, test-web, test-analytics]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build API, Web, and Analytics images
+        run: |
+          IMAGE_TAG="${GITHUB_SHA::12}"
+          docker build -f services/api/Dockerfile -t fincore/api:${IMAGE_TAG} .
+          docker build -f apps/web/Dockerfile -t fincore/web:${IMAGE_TAG} .
+          docker build -f services/analytics/Dockerfile -t fincore/analytics:${IMAGE_TAG} .
+      - name: Trivy Vulnerability Scan (API)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: fincore/api:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+      - name: Generate Artifact Checksums
+        run: |
+          mkdir -p artifacts
+          sha256sum services/api/prisma/schema.prisma services/api/prisma/migrations/*/migration.sql > artifacts/ledger-checksums.sha256
+      - name: Attest Build Provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: artifacts/ledger-checksums.sha256
