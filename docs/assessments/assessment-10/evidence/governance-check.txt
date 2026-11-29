@@ -1,0 +1,5 @@
+=== FinCore Git & Change Governance Check ===
+PASS: Governance files present
+PASS: Critical financial paths protected in CODEOWNERS
+PASS: All commits follow semantic commit format
+PASS: No secret .env files tracked

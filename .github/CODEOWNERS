@@ -1,0 +1,10 @@
+# FinCore Change Governance — Required Reviewers
+# Sensitive financial logic, migrations, and security pipelines require dedicated review.
+
+/services/api/src/modules/ledger/      @fincore-ledger-owners @fincore-security-owners
+/services/api/src/modules/transfers/   @fincore-ledger-owners
+/services/api/src/modules/auth/        @fincore-security-owners
+/services/api/prisma/migrations/       @fincore-dba-owners @fincore-ledger-owners
+/services/analytics/src/               @fincore-quant-owners
+/.github/workflows/                    @fincore-devops-owners @fincore-security-owners
+/infra/                                @fincore-devops-owners
