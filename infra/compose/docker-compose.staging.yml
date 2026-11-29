@@ -1,0 +1,14 @@
+# Staging environment overrides: restricts DB & Redis strictly to internal private network
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  api:
+    environment:
+      NODE_ENV: staging
+      APP_ENV: staging
+  worker:
+    environment:
+      NODE_ENV: staging
+      APP_ENV: staging

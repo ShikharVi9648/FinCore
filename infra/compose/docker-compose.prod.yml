@@ -1,0 +1,36 @@
+# Production-like environment overrides:
+# - PostgreSQL, Redis, Analytics, and Worker are completely isolated on fincore_private (no host ports)
+# - Edge traffic enters only through TLS reverse proxy (Nginx)
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  api:
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+      APP_ENV: production
+  web:
+    ports: !reset []
+    networks:
+      - fincore_edge
+  proxy:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./infra/nginx/fincore.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - web
+      - api
+    networks:
+      - fincore_edge
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
