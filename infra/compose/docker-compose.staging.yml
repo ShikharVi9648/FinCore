@@ -2,8 +2,10 @@
 services:
   postgres:
     ports: !reset []
+    networks: !reset [fincore_private]
   redis:
     ports: !reset []
+    networks: !reset [fincore_private]
   api:
     environment:
       NODE_ENV: staging

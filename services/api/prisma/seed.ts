@@ -1,6 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import dotenv from 'dotenv';
 import { AccountType, BeneficiaryStatus, EntryDirection, PrismaClient, TransactionType, UserRole } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { postAtomicLedgerTransaction } from '../src/modules/ledger/ledger.engine.js';
+
+for (const candidate of [
+  path.resolve(process.cwd(), '.env'),
+  path.resolve(process.cwd(), '../../.env'),
+]) {
+  if (fs.existsSync(candidate)) {
+    dotenv.config({ path: candidate });
+  }
+}
 
 const prisma = new PrismaClient();
 
