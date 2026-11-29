@@ -1,0 +1,70 @@
+{
+  "info": {
+    "name": "FinCore Financial Platform API (Sandbox)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Simulated digital wallet, double-entry ledger, and payment processing endpoints."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "reauthToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"bob@fincore.sim\",\"password\":\"FinCore!Sim2026\"}" }
+      }
+    },
+    {
+      "name": "Accounts - List",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/accounts?page=1&limit=20",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+      }
+    },
+    {
+      "name": "Transfers - Execute Atomic Transfer",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/transfers",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{$guid}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccountId\":\"<account-uuid>\",\"toAccountNumber\":\"FC-1000-0001\",\"amount\":\"50.00\",\"currency\":\"USD\",\"description\":\"Simulated transfer\"}"
+        }
+      }
+    },
+    {
+      "name": "Statements - Export CSV",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/statements/<account-uuid>?format=csv",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+      }
+    },
+    {
+      "name": "Webhooks - Signed SandboxPay Event",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/webhooks/sandbox-pay",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Webhook-Signature", "value": "t=1760000000,v1=<hmac_sha256_hex>" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"eventId\":\"evt_demo_001\",\"eventType\":\"payment.settled\",\"providerSettlementId\":\"stl_001\",\"transactionReference\":\"PAY-1234\",\"settledAmount\":\"100.0000\",\"currency\":\"USD\"}"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "FinCore Financial Platform API",
+    "version": "1.0.0",
+    "description": "Simulated Digital Wallet, Double-Entry Ledger & Payment Processing API. All operations use synthetic data in sandbox/test mode."
+  },
+  "servers": [
+    { "url": "http://localhost:4000/api/v1", "description": "Local Development" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "minLength": 4 },
+        "description": "Unique client key ensuring at-most-once execution for state-mutating requests."
+      },
+      "ReauthToken": {
+        "name": "X-Reauth-Token",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" },
+        "description": "Single-use token issued by POST /auth/reauth for sensitive financial operations."
+      }
+    },
+    "schemas": {
+      "ErrorEnvelope": {
+        "type": "object",
+        "required": ["error", "requestId", "timestamp"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "VALIDATION_ERROR",
+                  "UNAUTHORIZED",
+                  "FORBIDDEN",
+                  "REAUTH_REQUIRED",
+                  "NOT_FOUND",
+                  "CONFLICT",
+                  "IDEMPOTENCY_CONFLICT",
+                  "INSUFFICIENT_FUNDS",
+                  "UNBALANCED_LEDGER",
+                  "INVALID_STATE_TRANSITION",
+                  "INVALID_WEBHOOK_SIGNATURE",
+                  "INTERNAL_SERVER_ERROR"
+                ]
+              },
+              "message": { "type": "string" },
+              "details": {}
+            }
+          },
+          "requestId": { "type": "string", "format": "uuid" },
+          "timestamp": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  },
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/auth/register": { "post": { "summary": "Register simulated customer & primary wallet", "security": [], "responses": { "201": { "description": "Registered" }, "409": { "description": "Email exists" } } } },
+    "/auth/login": { "post": { "summary": "Authenticate user (may issue MFA challenge)", "security": [], "responses": { "200": { "description": "Authenticated or MFA challenge" }, "401": { "description": "Invalid credentials" } } } },
+    "/auth/mfa/verify": { "post": { "summary": "Verify simulated TOTP MFA code", "security": [], "responses": { "200": { "description": "Tokens issued" } } } },
+    "/auth/refresh": { "post": { "summary": "Rotate refresh token with reuse detection", "security": [], "responses": { "200": { "description": "Rotated" } } } },
+    "/auth/reauth": { "post": { "summary": "Issue single-use X-Reauth-Token for sensitive actions", "responses": { "200": { "description": "Reauth token issued" } } } },
+    "/accounts": { "get": { "summary": "List paginated accounts", "responses": { "200": { "description": "Account list" } } }, "post": { "summary": "Create checking or savings account", "responses": { "201": { "description": "Account created" } } } },
+    "/accounts/{id}/status": { "patch": { "summary": "Freeze/unfreeze/close account (requires ACCOUNT_FREEZE & X-Reauth-Token)", "parameters": [{ "$ref": "#/components/parameters/ReauthToken" }], "responses": { "200": { "description": "Updated" } } } },
+    "/wallets": { "get": { "summary": "List user wallets", "responses": { "200": { "description": "Wallets" } } }, "post": { "summary": "Create wallet", "responses": { "201": { "description": "Created" } } } },
+    "/beneficiaries": { "get": { "summary": "List beneficiaries", "responses": { "200": { "description": "Beneficiaries" } } }, "post": { "summary": "Add beneficiary", "responses": { "201": { "description": "Created" } } } },
+    "/transfers": {
+      "get": { "summary": "List paginated & filtered ledger transactions", "responses": { "200": { "description": "Transactions" } } },
+      "post": {
+        "summary": "Execute atomic double-entry transfer",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": { "201": { "description": "Settled" }, "409": { "description": "Idempotency conflict" }, "422": { "description": "Insufficient funds or limit exceeded" } }
+      }
+    },
+    "/transfers/{id}/reverse": {
+      "post": {
+        "summary": "Post compensating reversal transaction",
+        "parameters": [{ "$ref": "#/components/parameters/ReauthToken" }],
+        "responses": { "201": { "description": "Reversed" } }
+      }
+    },
+    "/payment-intents": { "post": { "summary": "Create SANDBOX_PAY payment intent", "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }], "responses": { "201": { "description": "Created" } } } },
+    "/payment-intents/{id}/confirm": { "post": { "summary": "Confirm and settle simulated deposit", "responses": { "200": { "description": "Succeeded" } } } },
+    "/payment-intents/{id}/refund": { "post": { "summary": "Refund settled payment intent", "parameters": [{ "$ref": "#/components/parameters/ReauthToken" }], "responses": { "200": { "description": "Refunded" } } } },
+    "/disputes": { "get": { "summary": "List disputes", "responses": { "200": { "description": "Disputes" } } }, "post": { "summary": "Raise transaction dispute", "responses": { "201": { "description": "Opened" } } } },
+    "/statements/{accountId}": { "get": { "summary": "Get account statement (JSON or ?format=csv)", "responses": { "200": { "description": "Statement" } } } },
+    "/webhooks/sandbox-pay": { "post": { "summary": "Signed SANDBOX_PAY webhook receiver (HMAC-SHA256 + deduplication)", "security": [], "responses": { "200": { "description": "Processed or Duplicate Ignored" }, "401": { "description": "Invalid webhook signature" } } } }
+  }
+}
