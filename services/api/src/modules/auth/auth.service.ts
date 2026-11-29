@@ -7,6 +7,7 @@ import { recordAuditLog } from '../audit/audit.service.js';
 import {
   generateBase32Secret,
   generateOpaqueToken,
+  generateTotpCode,
   hashPassword,
   sha256Hex,
   signAccessToken,
@@ -167,9 +168,11 @@ export async function loginUser(input: { email: string; password: string }, meta
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
+    const includeLocalSimHint = env.NODE_ENV === 'development' && env.APP_ENV === 'local' && user.mfaSecret;
     return {
       mfaRequired: true,
       mfaChallengeToken,
+      ...(includeLocalSimHint ? { simulatedMfaCode: generateTotpCode(user.mfaSecret!) } : {}),
     };
   }
 

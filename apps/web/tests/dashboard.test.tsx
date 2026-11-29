@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryProvider, useAuth } from '@/components/QueryProvider';
 import { Navbar } from '@/components/Navbar';
 import { CustomerDashboard } from '@/components/CustomerDashboard';
+import { LoginPanel } from '@/components/LoginPanel';
 import { OperationsDashboard } from '@/components/OperationsDashboard';
 import { UserRole } from '@/lib/api';
 
@@ -219,5 +220,60 @@ describe('Assessment 01: Customer & Operations Dashboards', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(/Failed to load accounts: Backend offline/i),
     );
+  });
+
+  it('completes 2-step MFA challenge via /auth/mfa/verify in LoginPanel', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/auth/login')) {
+          return new Response(
+            JSON.stringify({
+              data: {
+                mfaRequired: true,
+                mfaChallengeToken: 'mfa-challenge-123',
+                simulatedMfaCode: '654321',
+              },
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.endsWith('/auth/mfa/verify')) {
+          return new Response(
+            JSON.stringify({
+              data: {
+                user: {
+                  id: '11111111-1111-1111-1111-111111111111',
+                  email: 'alice@fincore.sim',
+                  fullName: 'Alice Mercer',
+                  role: 'CUSTOMER',
+                  mfaEnabled: true,
+                },
+                accessToken: 'jwt-after-mfa',
+              },
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({ data: [] }), { status: 200 });
+      }),
+    );
+
+    render(
+      <QueryProvider>
+        <Navbar />
+        <LoginPanel />
+      </QueryProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: 'FinCore!Sim2026' } });
+    fireEvent.click(screen.getByRole('button', { name: /Sign in/i }));
+
+    await waitFor(() => expect(screen.getByText(/Simulated MFA Verification/i)).toBeInTheDocument());
+    expect(screen.getByText(/654321/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Verify & Sign in/i }));
+    await waitFor(() => expect(screen.getByText(/Alice Mercer \(CUSTOMER\)/i)).toBeInTheDocument());
   });
 });
