@@ -1,0 +1,14 @@
+
+> @fincore/api@0.1.0 test
+> vitest run tests/unit/deployment-recovery.test.ts
+
+
+ RUN  v2.1.9 /Users/shikharvish/Documents/Tanaya/Fincore 2/services/api
+
+ ✓ tests/unit/deployment-recovery.test.ts (2 tests) 220ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  16:43:30
+   Duration  438ms (transform 16ms, setup 0ms, collect 14ms, tests 220ms, environment 0ms, prepare 54ms)
+

@@ -1,0 +1,17 @@
+groups:
+  - name: fincore-financial-alerts
+    rules:
+      - alert: FinCoreApiDown
+        expr: up{job="fincore-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "FinCore Core API is unreachable"
+      - alert: FinCoreHighRequestVolume
+        expr: rate(fincore_http_requests_total[5m]) > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated API traffic detected; check latency and DB connection pool"
