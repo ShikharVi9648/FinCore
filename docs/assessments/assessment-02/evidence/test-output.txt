@@ -1,0 +1,51 @@
+
+> @fincore/api@0.1.0 test
+> vitest run tests/api/rest-api-contracts.test.ts
+
+
+ RUN  v2.1.9 /Users/shikharvish/Documents/Tanaya/Fincore 2/services/api
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > serves /health, /ready, and /metrics with X-Request-Id header
+{"timestamp":"2026-11-29T10:59:22.940Z","level":"info","service":"fincore-api","message":"http_request","requestId":"d44bf281-714f-4699-884d-c5c247f4b284","method":"GET","path":"/health","statusCode":200,"durationMs":1}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > serves /health, /ready, and /metrics with X-Request-Id header
+{"timestamp":"2026-11-29T10:59:22.945Z","level":"info","service":"fincore-api","message":"http_request","requestId":"dc5fc46a-9d7d-484c-b672-70a99889dacb","method":"GET","path":"/ready","statusCode":200,"durationMs":0}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > serves /health, /ready, and /metrics with X-Request-Id header
+{"timestamp":"2026-11-29T10:59:22.946Z","level":"info","service":"fincore-api","message":"http_request","requestId":"aaa11dd8-fdd7-4b8a-bb53-34e2ceef89c1","method":"GET","path":"/metrics","statusCode":200,"durationMs":0}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > enforces authentication and returns safe structured error envelope without stack traces
+{"timestamp":"2026-11-29T10:59:22.948Z","level":"info","service":"fincore-api","message":"http_request","requestId":"26dd984c-de40-4987-af36-09e790a8945f","method":"GET","path":"/api/v1/accounts","statusCode":401,"durationMs":1}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > validates beneficiary creation, rejects invalid input, and creates verified beneficiary
+{"timestamp":"2026-11-29T10:59:22.954Z","level":"info","service":"fincore-api","message":"http_request","requestId":"1c0b17fb-f0ec-43b8-ab79-23ab3ea4acb0","method":"POST","path":"/api/v1/beneficiaries","statusCode":400,"durationMs":1,"actorUserId":"11111111-1111-1111-1111-111111111111"}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > validates beneficiary creation, rejects invalid input, and creates verified beneficiary
+{"timestamp":"2026-11-29T10:59:22.956Z","level":"info","service":"fincore-api","message":"http_request","requestId":"903df171-9718-4f4b-b298-6d025ab5a0fc","method":"POST","path":"/api/v1/beneficiaries","statusCode":201,"durationMs":1,"actorUserId":"11111111-1111-1111-1111-111111111111"}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > rejects transfers missing Idempotency-Key or invalid amounts
+{"timestamp":"2026-11-29T10:59:22.957Z","level":"info","service":"fincore-api","message":"http_request","requestId":"e00a2e99-cd9a-490e-84d3-b5d0370d885d","method":"POST","path":"/api/v1/transfers","statusCode":400,"durationMs":0,"actorUserId":"11111111-1111-1111-1111-111111111111"}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > rejects transfers missing Idempotency-Key or invalid amounts
+{"timestamp":"2026-11-29T10:59:22.958Z","level":"info","service":"fincore-api","message":"http_request","requestId":"7f5b5f72-422d-4598-838d-17272de549fc","method":"POST","path":"/api/v1/transfers","statusCode":400,"durationMs":0,"actorUserId":"11111111-1111-1111-1111-111111111111"}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > enforces resource-level ownership on account details and supports statement CSV export
+{"timestamp":"2026-11-29T10:59:22.959Z","level":"info","service":"fincore-api","message":"http_request","requestId":"dd40b393-0185-4729-a80d-4fd72a2c6eb6","method":"GET","path":"/api/v1/accounts/55555555-5555-5555-5555-555555555555","statusCode":403,"durationMs":0,"actorUserId":"11111111-1111-1111-1111-111111111111"}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > enforces resource-level ownership on account details and supports statement CSV export
+{"timestamp":"2026-11-29T10:59:22.961Z","level":"info","service":"fincore-api","message":"http_request","requestId":"46360261-09d5-4bcd-b905-ec1f704cabb2","method":"GET","path":"/api/v1/statements/44444444-4444-4444-4444-444444444444?format=csv","statusCode":200,"durationMs":0,"actorUserId":"11111111-1111-1111-1111-111111111111"}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > enforces RBAC on dispute resolution (customer blocked, analyst allowed)
+{"timestamp":"2026-11-29T10:59:22.963Z","level":"info","service":"fincore-api","message":"http_request","requestId":"2a55fc13-7895-434a-b0b2-6cb930c4bda5","method":"PATCH","path":"/api/v1/disputes/66666666-6666-6666-6666-666666666666","statusCode":403,"durationMs":1,"actorUserId":"11111111-1111-1111-1111-111111111111"}
+{"timestamp":"2026-11-29T10:59:22.963Z","level":"info","service":"fincore-api","message":"http_request","requestId":"b6e4ef24-b3b1-4c7d-bb64-103098bd13b2","method":"PATCH","path":"/api/v1/disputes/66666666-6666-6666-6666-666666666666","statusCode":200,"durationMs":0,"actorUserId":"22222222-2222-2222-2222-222222222222"}
+
+stdout | tests/api/rest-api-contracts.test.ts > Assessment 02: Financial REST APIs (Validation, Auth, Error Envelope & Contracts) > handles database outage gracefully on /ready (failure path)
+{"timestamp":"2026-11-29T10:59:22.964Z","level":"info","service":"fincore-api","message":"http_request","requestId":"2f84e342-8298-4d68-a86a-e785f1f2dbdd","method":"GET","path":"/ready","statusCode":503,"durationMs":0}
+
+ ✓ tests/api/rest-api-contracts.test.ts (7 tests) 34ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  16:29:22
+   Duration  501ms (transform 91ms, setup 0ms, collect 256ms, tests 34ms, environment 0ms, prepare 54ms)
+
