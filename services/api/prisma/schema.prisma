@@ -1,0 +1,483 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  SUPPORT_AGENT
+  OPERATIONS_ANALYST
+  FINANCE_ADMIN
+  PLATFORM_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  LOCKED
+}
+
+enum AccountType {
+  CUSTOMER_CHECKING
+  CUSTOMER_SAVINGS
+  SYSTEM_TREASURY
+  SYSTEM_FEE
+  SYSTEM_CLEARING
+  MERCHANT_SETTLEMENT
+}
+
+enum AccountStatus {
+  ACTIVE
+  FROZEN
+  CLOSED
+}
+
+enum BeneficiaryStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  BLOCKED
+}
+
+enum TransactionType {
+  TRANSFER
+  DEPOSIT
+  WITHDRAWAL
+  PAYMENT_INTENT
+  REFUND
+  REVERSAL
+  FEE
+  INTEREST
+  ADJUSTMENT
+}
+
+enum TransactionStatus {
+  PENDING
+  AUTHORIZED
+  SETTLED
+  FAILED
+  REVERSED
+}
+
+enum EntryDirection {
+  DEBIT
+  CREDIT
+}
+
+enum HoldStatus {
+  ACTIVE
+  CAPTURED
+  RELEASED
+  EXPIRED
+}
+
+enum SettlementStatus {
+  PENDING
+  MATCHED
+  MISMATCHED
+  FAILED
+}
+
+enum PaymentIntentStatus {
+  REQUIRES_CONFIRMATION
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED_REFUNDED
+  RESOLVED_REJECTED
+  CLOSED
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  DUPLICATE_IGNORED
+  FAILED
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RiskAlertStatus {
+  OPEN
+  INVESTIGATING
+  DISMISSED
+  ESCALATED
+}
+
+enum FailedJobStatus {
+  FAILED
+  RETRIED
+  RESOLVED
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  fullName     String     @map("full_name")
+  role         UserRole   @default(CUSTOMER)
+  status       UserStatus @default(ACTIVE)
+  mfaEnabled   Boolean    @default(false) @map("mfa_enabled")
+  mfaSecret    String?    @map("mfa_secret")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  accounts            Account[]
+  wallets             Wallet[]
+  beneficiaries       Beneficiary[]
+  refreshTokens       RefreshToken[]
+  reauthSessions      ReauthSession[]
+  initiatedTxns       LedgerTransaction[] @relation("InitiatedBy")
+  paymentIntents      PaymentIntent[]
+  raisedDisputes      Dispute[]           @relation("RaisedDisputes")
+  assignedDisputes    Dispute[]           @relation("AssignedDisputes")
+  auditLogs           AuditLog[]
+  riskAlerts          RiskAlert[]         @relation("SubjectUserAlerts")
+  reviewedRiskAlerts  RiskAlert[]         @relation("ReviewedAlerts")
+  idempotencyRecords  IdempotencyRecord[]
+
+  @@index([role, status])
+  @@map("users")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash")
+  familyId          String    @map("family_id") @db.Uuid
+  expiresAt         DateTime  @map("expires_at")
+  revokedAt         DateTime? @map("revoked_at")
+  replacedByTokenId String?   @map("replaced_by_token_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model ReauthSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  purpose    String
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("reauth_sessions")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  actorUserId  String?  @map("actor_user_id") @db.Uuid
+  actorRole    String   @map("actor_role")
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  requestId    String   @map("request_id")
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  actorUser User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@index([resourceType, resourceId])
+  @@index([requestId])
+  @@map("audit_logs")
+}
+
+model Account {
+  id               String        @id @default(uuid()) @db.Uuid
+  userId           String?       @map("user_id") @db.Uuid
+  accountNumber    String        @unique @map("account_number")
+  accountType      AccountType   @map("account_type")
+  currency         String        @default("USD") @db.VarChar(3)
+  status           AccountStatus @default(ACTIVE)
+  balance          Decimal       @default(0.0000) @db.Decimal(19, 4)
+  availableBalance Decimal       @default(0.0000) @map("available_balance") @db.Decimal(19, 4)
+  version          Int           @default(1)
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  user          User?         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  wallets       Wallet[]
+  ledgerEntries LedgerEntry[]
+  holds         Hold[]
+
+  @@index([userId, status])
+  @@index([accountType, currency])
+  @@map("accounts")
+}
+
+model Wallet {
+  id                 String        @id @default(uuid()) @db.Uuid
+  userId             String        @map("user_id") @db.Uuid
+  accountId          String        @map("account_id") @db.Uuid
+  label              String
+  currency           String        @default("USD") @db.VarChar(3)
+  dailyTransferLimit Decimal       @default(10000.0000) @map("daily_transfer_limit") @db.Decimal(19, 4)
+  isPrimary          Boolean       @default(false) @map("is_primary")
+  status             AccountStatus @default(ACTIVE)
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account        Account         @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  paymentIntents PaymentIntent[]
+
+  @@index([userId, status])
+  @@map("wallets")
+}
+
+model Beneficiary {
+  id            String            @id @default(uuid()) @db.Uuid
+  userId        String            @map("user_id") @db.Uuid
+  nickname      String
+  recipientName String            @map("recipient_name")
+  bankName      String            @map("bank_name")
+  accountNumber String            @map("account_number")
+  routingCode   String            @map("routing_code")
+  currency      String            @default("USD") @db.VarChar(3)
+  status        BeneficiaryStatus @default(VERIFIED)
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, accountNumber, routingCode])
+  @@index([userId, status])
+  @@map("beneficiaries")
+}
+
+model LedgerTransaction {
+  id                  String            @id @default(uuid()) @db.Uuid
+  referenceCode       String            @unique @map("reference_code")
+  type                TransactionType
+  status              TransactionStatus @default(PENDING)
+  currency            String            @default("USD") @db.VarChar(3)
+  amount              Decimal           @db.Decimal(19, 4)
+  feeAmount           Decimal           @default(0.0000) @map("fee_amount") @db.Decimal(19, 4)
+  description         String
+  idempotencyKey      String?           @unique @map("idempotency_key")
+  initiatedByUserId   String?           @map("initiated_by_user_id") @db.Uuid
+  parentTransactionId String?           @map("parent_transaction_id") @db.Uuid
+  metadata            Json              @default("{}")
+  createdAt           DateTime          @default(now()) @map("created_at")
+  settledAt           DateTime?         @map("settled_at")
+  failedAt            DateTime?         @map("failed_at")
+  reversedAt          DateTime?         @map("reversed_at")
+
+  initiatedByUser   User?               @relation("InitiatedBy", fields: [initiatedByUserId], references: [id], onDelete: SetNull)
+  parentTransaction LedgerTransaction?  @relation("TransactionReversals", fields: [parentTransactionId], references: [id], onDelete: Restrict)
+  childTransactions LedgerTransaction[] @relation("TransactionReversals")
+  entries           LedgerEntry[]
+  holds             Hold[]
+  settlement        Settlement?
+  paymentIntent     PaymentIntent?
+  disputes          Dispute[]
+  riskAlerts        RiskAlert[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([initiatedByUserId, createdAt(sort: Desc)])
+  @@index([parentTransactionId])
+  @@map("ledger_transactions")
+}
+
+model LedgerEntry {
+  id            String         @id @default(uuid()) @db.Uuid
+  transactionId String         @map("transaction_id") @db.Uuid
+  accountId     String         @map("account_id") @db.Uuid
+  direction     EntryDirection
+  amount        Decimal        @db.Decimal(19, 4)
+  currency      String         @default("USD") @db.VarChar(3)
+  balanceAfter  Decimal        @map("balance_after") @db.Decimal(19, 4)
+  entryIndex    Int            @map("entry_index")
+  description   String
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  account     Account           @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([transactionId, entryIndex])
+  @@index([accountId, createdAt(sort: Desc)])
+  @@index([transactionId])
+  @@map("ledger_entries")
+}
+
+model Hold {
+  id            String     @id @default(uuid()) @db.Uuid
+  accountId     String     @map("account_id") @db.Uuid
+  transactionId String?    @map("transaction_id") @db.Uuid
+  amount        Decimal    @db.Decimal(19, 4)
+  currency      String     @default("USD") @db.VarChar(3)
+  reason        String
+  status        HoldStatus @default(ACTIVE)
+  expiresAt     DateTime?  @map("expires_at")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  releasedAt    DateTime?  @map("released_at")
+
+  account     Account            @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  transaction LedgerTransaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([accountId, status])
+  @@map("holds")
+}
+
+model Settlement {
+  id                   String           @id @default(uuid()) @db.Uuid
+  transactionId        String           @unique @map("transaction_id") @db.Uuid
+  provider             String           @default("SANDBOX_PAY")
+  providerSettlementId String?          @unique @map("provider_settlement_id")
+  expectedAmount       Decimal          @map("expected_amount") @db.Decimal(19, 4)
+  settledAmount        Decimal?         @map("settled_amount") @db.Decimal(19, 4)
+  currency             String           @default("USD") @db.VarChar(3)
+  status               SettlementStatus @default(PENDING)
+  failureReason        String?          @map("failure_reason")
+  reconciledAt         DateTime?        @map("reconciled_at")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("settlements")
+}
+
+model PaymentIntent {
+  id               String              @id @default(uuid()) @db.Uuid
+  userId           String              @map("user_id") @db.Uuid
+  walletId         String              @map("wallet_id") @db.Uuid
+  provider         String              @default("SANDBOX_PAY")
+  providerIntentId String              @unique @map("provider_intent_id")
+  amount           Decimal             @db.Decimal(19, 4)
+  currency         String              @default("USD") @db.VarChar(3)
+  status           PaymentIntentStatus @default(REQUIRES_CONFIRMATION)
+  idempotencyKey   String              @unique @map("idempotency_key")
+  transactionId    String?             @unique @map("transaction_id") @db.Uuid
+  failureReason    String?             @map("failure_reason")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  wallet      Wallet             @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  transaction LedgerTransaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@map("payment_intents")
+}
+
+model Dispute {
+  id               String        @id @default(uuid()) @db.Uuid
+  transactionId    String        @map("transaction_id") @db.Uuid
+  raisedByUserId   String        @map("raised_by_user_id") @db.Uuid
+  assignedToUserId String?       @map("assigned_to_user_id") @db.Uuid
+  reason           String
+  evidence         Json          @default("{}")
+  status           DisputeStatus @default(OPEN)
+  resolutionNotes  String?       @map("resolution_notes")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  resolvedAt       DateTime?     @map("resolved_at")
+
+  transaction    LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  raisedByUser   User              @relation("RaisedDisputes", fields: [raisedByUserId], references: [id], onDelete: Restrict)
+  assignedToUser User?             @relation("AssignedDisputes", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([raisedByUserId])
+  @@map("disputes")
+}
+
+model WebhookEvent {
+  id              String        @id @default(uuid()) @db.Uuid
+  provider        String
+  providerEventId String        @unique @map("provider_event_id")
+  eventType       String        @map("event_type")
+  signatureValid  Boolean       @map("signature_valid")
+  payload         Json
+  status          WebhookStatus @default(RECEIVED)
+  errorMessage    String?       @map("error_message")
+  processedAt     DateTime?     @map("processed_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  @@index([provider, status])
+  @@map("webhook_events")
+}
+
+model IdempotencyRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  idempotencyKey String   @map("idempotency_key")
+  userId         String   @map("user_id") @db.Uuid
+  endpoint       String
+  requestHash    String   @map("request_hash")
+  responseStatus Int      @map("response_status")
+  responseBody   Json     @map("response_body")
+  expiresAt      DateTime @map("expires_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, endpoint, idempotencyKey])
+  @@index([expiresAt])
+  @@map("idempotency_records")
+}
+
+model RiskAlert {
+  id               String          @id @default(uuid()) @db.Uuid
+  transactionId    String?         @map("transaction_id") @db.Uuid
+  userId           String          @map("user_id") @db.Uuid
+  score            Decimal         @db.Decimal(5, 2)
+  severity         RiskSeverity
+  flags            String[]
+  disclaimer       String          @default("Decision support signal only; not proof of fraud.")
+  status           RiskAlertStatus @default(OPEN)
+  reviewedByUserId String?         @map("reviewed_by_user_id") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  transaction    LedgerTransaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  user           User               @relation("SubjectUserAlerts", fields: [userId], references: [id], onDelete: Restrict)
+  reviewedByUser User?              @relation("ReviewedAlerts", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, severity])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("risk_alerts")
+}
+
+model FailedJob {
+  id           String          @id @default(uuid()) @db.Uuid
+  queueName    String          @map("queue_name")
+  jobId        String          @map("job_id")
+  jobName      String          @map("job_name")
+  payload      Json
+  errorMessage String          @map("error_message")
+  attemptsMade Int             @default(1) @map("attempts_made")
+  status       FailedJobStatus @default(FAILED)
+  createdAt    DateTime        @default(now()) @map("created_at")
+  resolvedAt   DateTime?       @map("resolved_at")
+
+  @@index([queueName, status])
+  @@map("failed_jobs")
+}
